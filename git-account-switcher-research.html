@@ -1,0 +1,440 @@
+<title>Git Account Switcher Landscape</title>
+<style>
+  :root {
+    --ground: #f7f8f6;
+    --surface: #ffffff;
+    --ink: #212832;
+    --ink-soft: #59636f;
+    --line: #d9ddd8;
+    --accent: #17616b;
+    --accent-soft: #e4efef;
+    --good: #2c7a4b;
+    --good-soft: #e5f2e9;
+    --warn: #a06100;
+    --warn-soft: #f7edda;
+    --bad: #b23a34;
+    --bad-soft: #f8e7e4;
+    --code-bg: #eef1ee;
+    --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+    --sans: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #15181c;
+      --surface: #1d2127;
+      --ink: #dde2e8;
+      --ink-soft: #98a2ae;
+      --line: #323a44;
+      --accent: #57b6c1;
+      --accent-soft: #1c3438;
+      --good: #6cc590;
+      --good-soft: #1a2f23;
+      --warn: #d9a34e;
+      --warn-soft: #332815;
+      --bad: #e08078;
+      --bad-soft: #37201e;
+      --code-bg: #252b33;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #15181c;
+    --surface: #1d2127;
+    --ink: #dde2e8;
+    --ink-soft: #98a2ae;
+    --line: #323a44;
+    --accent: #57b6c1;
+    --accent-soft: #1c3438;
+    --good: #6cc590;
+    --good-soft: #1a2f23;
+    --warn: #d9a34e;
+    --warn-soft: #332815;
+    --bad: #e08078;
+    --bad-soft: #37201e;
+    --code-bg: #252b33;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+    margin: 0;
+    padding: 40px 24px 80px;
+  }
+  .page { max-width: 1060px; margin: 0 auto; }
+
+  header { border-bottom: 3px solid var(--ink); padding-bottom: 20px; margin-bottom: 32px; }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-family: var(--mono);
+    font-size: 30px;
+    font-weight: 700;
+    margin: 0 0 8px;
+    text-wrap: balance;
+  }
+  .meta { color: var(--ink-soft); font-size: 13px; }
+  .meta code { font-family: var(--mono); font-size: 12px; }
+
+  h2 {
+    font-family: var(--mono);
+    font-size: 19px;
+    font-weight: 700;
+    margin: 44px 0 14px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* ---- comparison table ---- */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; min-width: 900px; font-size: 13px; }
+  th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    background: var(--code-bg);
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  td.repo { font-family: var(--mono); font-weight: 600; white-space: nowrap; }
+  td.repo .stars { display: block; color: var(--ink-soft); font-weight: 400; font-size: 11px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill.good { background: var(--good-soft); color: var(--good); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.neutral { background: var(--code-bg); color: var(--ink-soft); }
+  .pill.accent { background: var(--accent-soft); color: var(--accent); }
+
+  /* ---- dossier cards ---- */
+  .dossier {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 26px;
+    overflow: hidden;
+  }
+  .dossier-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px 14px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line);
+    background: var(--code-bg);
+  }
+  .dossier-head .name { font-family: var(--mono); font-size: 16px; font-weight: 700; }
+  .dossier-head .tagline { color: var(--ink-soft); font-size: 13px; flex-basis: 100%; }
+  .field-grid { display: grid; grid-template-columns: 170px 1fr; }
+  .field-grid dt, .field-grid dd { padding: 12px 20px; margin: 0; border-bottom: 1px solid var(--line); }
+  .field-grid dt {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding-top: 15px;
+  }
+  .field-grid dd:last-of-type, .field-grid dt:last-of-type { border-bottom: none; }
+  .field-grid ul { margin: 6px 0 0; padding-left: 18px; }
+  .field-grid li { margin-bottom: 4px; }
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--code-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .takeaways {
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 18px 22px;
+  }
+  .takeaways h3 { font-family: var(--mono); font-size: 14px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); }
+  .takeaways ol { margin: 0; padding-left: 20px; }
+  .takeaways li { margin-bottom: 8px; }
+  .takeaways li:last-child { margin-bottom: 0; }
+
+  @media (max-width: 640px) {
+    .field-grid { grid-template-columns: 1fr; }
+    .field-grid dt { border-bottom: none; padding-bottom: 0; }
+  }
+</style>
+
+<div class="page">
+
+<header>
+  <div class="eyebrow">Competitive research / git multi-account tooling</div>
+  <h1>Git Account Switcher Landscape</h1>
+  <div class="meta">Seven tools surveyed via GitHub READMEs and open issues, 2026-08-15. Focus: SSH handling strategy, config-safety behavior (backup / atomic writes), and Windows compatibility.</div>
+</header>
+
+<h2>At a glance</h2>
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Repo</th>
+      <th>Mechanism</th>
+      <th>Touches ~/.ssh/config?</th>
+      <th>Backup / atomic</th>
+      <th>Windows</th>
+      <th>Open issues</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="repo">geongeorge/Git-User-Switch<span class="stars">646 stars / npm CLI</span></td>
+      <td><code>git config</code> name/email/signingKey</td>
+      <td><span class="pill good">No</span></td>
+      <td><span class="pill warn">None documented</span></td>
+      <td><span class="pill warn">Unverified (Node)</span></td>
+      <td>2 (cosmetic / feature)</td>
+    </tr>
+    <tr>
+      <td class="repo">tw-yshuang/Git_SSH-Account_Switch<span class="stars">228 stars / zsh script</span></td>
+      <td>Shell session SSH agent + git config</td>
+      <td><span class="pill good">No (env vars)</span></td>
+      <td><span class="pill warn">None; edits shell profile</span></td>
+      <td><span class="pill bad">None — Zsh/UNIX only</span></td>
+      <td>2 (feature requests)</td>
+    </tr>
+    <tr>
+      <td class="repo">samrocketman/git-identity-manager<span class="stars">109 stars / bash script</span></td>
+      <td><code>core.sshCommand</code> + <code>includeIf</code> auto-tracking</td>
+      <td><span class="pill good">No</span></td>
+      <td><span class="pill good">Namespaced in .gitconfig; clean uninstall</span></td>
+      <td><span class="pill warn">WSL2 only</span></td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td class="repo">madx/git-identity<span class="stars">126 stars / bash script</span></td>
+      <td><code>core.sshCommand</code> per-repo + GIT_SSH_COMMAND</td>
+      <td><span class="pill good">No</span></td>
+      <td><span class="pill warn">Direct config writes</span></td>
+      <td><span class="pill warn">PATH instructions, needs bash</span></td>
+      <td>2 (bash 3.2 bug, config key conflict)</td>
+    </tr>
+    <tr>
+      <td class="repo">phricardo/Git-Identity-Manager<span class="stars">107 stars / Tauri 2 desktop</span></td>
+      <td>GUI for git config + <code>gh auth</code> switching</td>
+      <td><span class="pill neutral">Not documented</span></td>
+      <td><span class="pill neutral">Not documented</span></td>
+      <td><span class="pill good">Native Windows build</span></td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td class="repo">nosarthur/gita<span class="stars">1922 stars / pip CLI</span></td>
+      <td>Multi-repo status + delegation (NOT account switching)</td>
+      <td><span class="pill neutral">N/A</span></td>
+      <td><span class="pill neutral">N/A</span></td>
+      <td><span class="pill warn">Works; known encoding bug</span></td>
+      <td>27 (incl. Windows crash)</td>
+    </tr>
+    <tr>
+      <td class="repo">Kinau-Guatemala/git-profile-switcher<span class="stars">new / Electron tray app</span></td>
+      <td>Managed include file + SSH alias/keys + GPG</td>
+      <td><span class="pill warn">Appends on explicit user action</span></td>
+      <td><span class="pill good">Idempotent include; undo; isolated managed file</span></td>
+      <td><span class="pill good">Portable .exe / .AppImage / .dmg</span></td>
+      <td>0</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Dossiers</h2>
+
+<article class="dossier">
+  <div class="dossier-head">
+    <span class="name">geongeorge/Git-User-Switch</span>
+    <span class="pill neutral">npm i -g git-user-switch</span>
+    <span class="pill neutral">branch: master</span>
+    <span class="tagline">Interactive picker that writes git config. Minimal scope: name, email, signing key.</span>
+  </div>
+  <dl class="field-grid">
+    <dt>What it does</dt>
+    <dd>Switches <code>user.name</code>, <code>user.email</code>, and <code>signingKey</code> via git config. Local repo by default, global with <code>-g</code>. No SSH key switching, no HTTPS credential handling, no includeIf.</dd>
+    <dt>SSH handling</dt>
+    <dd>None. Never touches <code>~/.ssh/config</code> or keys. Only writes git config, so there is no SSH backup/atomic-write concern.</dd>
+    <dt>Config safety</dt>
+    <dd>No backup or undo mechanism. README's own troubleshooting section tells users to hand-edit <code>~/.gitconfig</code> or <code>project/.git/config</code> "in case this messes up any of your git configs because of bad input." <code>git-user -r</code> resets only its own data store.</dd>
+    <dt>Windows</dt>
+    <dd>Not mentioned. Being a Node CLI it likely runs on Windows, but nothing in the README confirms or tests it.</dd>
+    <dt>Open issues (2)</dt>
+    <dd>
+      <ul>
+        <li>#18 — grammar mistake in docs (cosmetic).</li>
+        <li>#20 — feature request: per-identity signing method and autosign on commit.</li>
+      </ul>
+      No bug reports. Very small issue surface, but also a very small feature surface.
+    </dd>
+  </dl>
+</article>
+
+<article class="dossier">
+  <div class="dossier-head">
+    <span class="name">tw-yshuang/Git_SSH-Account_Switch</span>
+    <span class="pill neutral">git-acc (zsh function)</span>
+    <span class="pill neutral">branch: main</span>
+    <span class="tagline">Per-shell-session SSH account switching for Zsh. Generates keys, manages ssh-agent.</span>
+  </div>
+  <dl class="field-grid">
+    <dt>What it does</dt>
+    <dd>Registers accounts (<code>git-acc -add</code>), generates SSH keys via ssh-keygen (<code>~/.ssh/id_rsa_&lt;account&gt;</code>), sets <code>user.name</code>/<code>user.email</code>, starts ssh-agent with the right key. Per-shell activation via tab completion; optional default account auto-loads on shell startup.</dd>
+    <dt>SSH handling</dt>
+    <dd>Does NOT edit <code>~/.ssh/config</code> — switching is done through shell environment (agent + exported vars). However install modifies the user's zsh <code>profile</code> and <code>$logout_profile</code>, and creates <code>~/.git-acc</code> and <code>~/.gitacc</code>. No backup of the profile before modification is documented; uninstall script provided.</dd>
+    <dt>Windows</dt>
+    <dd><span class="pill bad">Explicitly none</span> — README states: "This tool is for the user who using Zsh on the UNIX/Linux platform." Not a candidate for Windows.</dd>
+    <dt>Open issues (2)</dt>
+    <dd>
+      <ul>
+        <li>#12 — request for a Homebrew tap (install friction).</li>
+        <li>#10 — feature request: GPG key switching for signed commits.</li>
+      </ul>
+      No bug complaints. The complaints that exist are about packaging and missing GPG support.
+    </dd>
+  </dl>
+</article>
+
+<article class="dossier">
+  <div class="dossier-head">
+    <span class="name">samrocketman/git-identity-manager</span>
+    <span class="pill neutral">git idm (bash)</span>
+    <span class="pill neutral">branch: main</span>
+    <span class="tagline">The most architecturally careful script of the set: core.sshCommand + includeIf, zero SSH-config rewriting.</span>
+  </div>
+  <dl class="field-grid">
+    <dt>What it does</dt>
+    <dd>Stores identities namespaced inside <code>~/.gitconfig</code> (under git-idm's own sections). Activation wires up <code>core.sshCommand</code> for SSH key selection and manages ssh-agent. Standout feature: <strong>autotracked identities</strong> — <code>git idm track work --directory ~/git/work</code> uses <code>includeIf.gitdir</code> conditions so the right identity applies automatically per directory. Homebrew tap available.</dd>
+    <dt>SSH handling</dt>
+    <dd>Never rewrites <code>~/.ssh/config</code> — the entire SSH strategy is <code>core.sshCommand</code>. Because it avoids destructive file editing, backup/atomicity is a non-issue; <code>git idm uninstall</code> cleanly removes only its own namespaced data from <code>~/.gitconfig</code>.</dd>
+    <dt>Windows</dt>
+    <dd>Requires GNU bash, awk, sed, openssh — README targets macOS/Linux and lists <strong>WSL2</strong> via Homebrew as the Windows path. No native Windows support.</dd>
+    <dt>Open issues (0)</dt>
+    <dd>Zero open issues. Requires Git 2.18+ (documented rationale for the minimum version). Quiet, mature tool.</dd>
+  </dl>
+</article>
+
+<article class="dossier">
+  <div class="dossier-head">
+    <span class="name">madx/git-identity</span>
+    <span class="pill neutral">git identity (bash)</span>
+    <span class="pill neutral">branch: master</span>
+    <span class="tagline">Simplest model: identities in global config, applied by copying into local repo config.</span>
+  </div>
+  <dl class="field-grid">
+    <dt>What it does</dt>
+    <dd>Defines identities (name, email, optional SSH key, optional GPG key) stored in global git config. Applying an identity copies those settings into the <em>local</em> repo config, setting <code>core.sshCommand "ssh -i ~/.ssh/key"</code>. <code>git identity -c &lt;name&gt; &lt;cmd&gt;</code> runs any command with <code>GIT_SSH_COMMAND</code> exported. Bash and zsh completion included.</dd>
+    <dt>SSH handling</dt>
+    <dd>Never edits <code>~/.ssh/config</code>; relies on <code>core.sshCommand</code> in local config. No backup/atomic-write logic — plain <code>git config</code> writes. Documented caveat: changes to a global identity do NOT propagate to repos already using it; you must re-run <code>git identity --update</code> per repo.</dd>
+    <dt>Windows</dt>
+    <dd>README has explicit Windows install instructions (add to PATH via System Environment Variables) — but it's a bash script, so it runs under Git Bash or WSL, not natively in cmd/PowerShell.</dd>
+    <dt>Open issues (2)</dt>
+    <dd>
+      <ul>
+        <li>#27 — <strong>syntax error on macOS default bash 3.2</strong> ("unexpected EOF while looking for matching quote"); only works with newer Homebrew bash. Signals fragile scripting.</li>
+        <li>#25 — the <code>user.identity</code> config key it writes conflicts with other tools (e.g. git-agecrypt); flagged as violating the "namespace your config keys" best practice.</li>
+      </ul>
+    </dd>
+  </dl>
+</article>
+
+<article class="dossier">
+  <div class="dossier-head">
+    <span class="name">phricardo/Git-Identity-Manager</span>
+    <span class="pill neutral">Tauri 2 desktop (Rust + React)</span>
+    <span class="pill neutral">branch: main</span>
+    <span class="tagline">Visual one-click switching of git identities AND GitHub CLI (gh auth) accounts.</span>
+  </div>
+  <dl class="field-grid">
+    <dt>What it does</dt>
+    <dd>Desktop GUI for managing multiple git identities (<code>user.name</code>/<code>user.email</code>) and multiple GitHub CLI auth accounts, solving the mismatch where <code>gh auth switch</code> doesn't fix commit identity. Downloadable LTS installer; built with Tauri 2.</dd>
+    <dt>SSH handling</dt>
+    <dd>Not documented in the README — the tool focuses on git config and <code>gh auth</code>; no mention of <code>~/.ssh/config</code> manipulation, backups, or atomic writes. Would need source inspection to verify.</dd>
+    <dt>Windows</dt>
+    <dd><span class="pill good">First-class</span> — Windows is a current stable platform (alongside Linux .deb); macOS planned. Windows dev prerequisites explicitly linked.</dd>
+    <dt>Open issues (0)</dt>
+    <dd>Zero open issues. One caution for evaluation: <strong>licensed for personal and non-commercial use only</strong> per the README.</dd>
+  </dl>
+</article>
+
+<article class="dossier">
+  <div class="dossier-head">
+    <span class="name">nosarthur/gita</span>
+    <span class="pill neutral">pip3 install gita</span>
+    <span class="pill neutral">branch: master</span>
+    <span class="tagline">Included for contrast: multi-repo status and command delegation, NOT identity/account switching.</span>
+  </div>
+  <dl class="field-grid">
+    <dt>What it does</dt>
+    <dd>Displays branch/status of many repos side by side (<code>gita ll</code>) and delegates git/shell commands to repo groups (<code>gita fetch</code>, superman mode, shell mode). No user.name/email/SSH switching whatsoever.</dd>
+    <dt>SSH handling</dt>
+    <dd>N/A for identity. One SSH-adjacent complaint: #232 — large group pulls trigger <code>kex_exchange_identification: Connection closed by remote host</code> because parallel fetches hammer the SSH server (87-repo group).</dd>
+    <dt>Windows</dt>
+    <dd>Runs via pip on Windows; README notes users may need ANSI escape sequences enabled for colors. But open issue #302 is a <strong>Windows-specific crash</strong>: <code>UnicodeDecodeError</code> in <code>gita ll</code> when threaded repo description reads git output under GBK/UTF-8 terminals.</dd>
+    <dt>Open issues (27)</dt>
+    <dd>Highest issue count of the set: Windows UnicodeDecodeError (#302), group subcommand asymmetry (#299), single-branch clone complications (#295), crash on <code>--auto-group</code> with non-git dirs (#291), no CI for Python 3.12-3.14 + pkg_resources deprecation warnings (#283), and the parallel SSH problem (#232). Large project, real maintenance backlog.</dd>
+  </dl>
+</article>
+
+<article class="dossier">
+  <div class="dossier-head">
+    <span class="name">Kinau-Guatemala/git-profile-switcher</span>
+    <span class="pill neutral">Electron + React tray app</span>
+    <span class="pill neutral">branch: main</span>
+    <span class="tagline">The only tool in the set that documents a deliberate config-safety strategy end to end.</span>
+  </div>
+  <dl class="field-grid">
+    <dt>What it does</dt>
+    <dd>System-tray app switching full profiles: name, email, SSH keys, GPG signing. Generates ed25519 keys, adds/tests SSH host aliases, verifies effective identity with config-origin tracing, supports undo of the last switch, auto-imports profiles from git/SSH config, per-folder profile assignment.</dd>
+    <dt>SSH handling</dt>
+    <dd><strong>Managed include strategy</strong>: installs ONE idempotent <code>[include]</code> line into <code>~/.gitconfig</code>, then every switch rewrites only <code>~/.git-profile-switcher</code> (name, email, <code>core.sshCommand</code>, gpgsign). <code>~/.ssh/config</code> is appended to ONLY when the user explicitly adds/generates a host alias — documented in a Security Notes section listing exactly which files are touched and which never are. Disabling = remove the include line. No explicit "backup file" or "atomic write" wording in the README, but the architecture sidesteps destructive edits by design. Note: 1.1.0 renamed the managed file (<code>.gitconfig-switcher</code> to <code>.git-profile-switcher</code>) with an auto-migration — the file strategy is still evolving.</dd>
+    <dt>Windows</dt>
+    <dd><span class="pill good">First-class</span> — portable Windows <code>.exe</code>, Linux <code>.AppImage</code>, macOS <code>.dmg</code>, automated release workflow via CI on <code>v*</code> tags.</dd>
+    <dt>Open issues (0)</dt>
+    <dd>Zero open issues — new project, no user complaints yet. The README itself names the pain points it targets: wrong SSH account answering first, unmaintainable <code>~/.ssh/config</code> alias piles, wrong-email commits.</dd>
+  </dl>
+</article>
+
+<h2>Evaluation takeaways</h2>
+<div class="takeaways">
+  <h3>What the field tells us</h3>
+  <ol>
+    <li><strong>Nobody rewrites ~/.ssh/config destructively.</strong> The established pattern is either <code>core.sshCommand</code>/<code>GIT_SSH_COMMAND</code> (samrocketman, madx), shell-session env vars (tw-yshuang), or explicit append-only alias management (Kinau). A tool that silently rewrites SSH config would be the outlier in this category.</li>
+    <li><strong>No tool offers true backup/atomic-write guarantees on user config.</strong> The closest are samrocketman (namespaced data + clean uninstall) and Kinau (isolated managed include file + undo). "Backup before write" is an unmet bar across all seven.</li>
+    <li><strong>Windows is the weak spot for the CLI set.</strong> Only the two desktop apps (phricardo, Kinau) ship native Windows artifacts. The bash/zsh tools are macOS/Linux (or WSL) only — a real gap if our target users are on Windows.</li>
+    <li><strong>The top-starred repo (gita, 1922) isn't in this category at all</strong> — it manages repo fleets, not identities — and carries the largest issue backlog including an open Windows crash.</li>
+    <li><strong>Recurring user complaints across tools:</strong> no GPG/signing management (Git-User-Switch #20, Git_SSH #10), install friction (Git_SSH #12), config-key namespace collisions (madx #25), fragile shell scripting (madx #27), and wrong-identity commits as the core pain the desktop apps market against.</li>
+  </ol>
+</div>
+
+</div>
