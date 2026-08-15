@@ -1,0 +1,21 @@
+[package]
+name = "gitvu"
+version = "0.1.0"
+description = "Git Multi-Account Manager"
+authors = ["Valentines"]
+edition = "2021"
+
+[lib]
+name = "gitvu_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "5"
+uuid = { version = "1", features = ["v4"] }
