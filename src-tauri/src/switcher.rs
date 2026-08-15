@@ -18,7 +18,10 @@ pub fn switch_account(account: &Account) -> Result<(), String> {
         if let Some(path) = &account.ssh_key_path {
             let expanded = expand_tilde(path);
             if !expanded.exists() {
-                return Err(format!("SSH key not found: {}", expanded.display()));
+                return Err(format!(
+                    "SSH key not found: {}. Edit the account to pick an existing key, or generate a new one.",
+                    expanded.display()
+                ));
             }
             let path_str = expanded.to_string_lossy().to_string();
             ssh::update_identity_file(host, &path_str)?;

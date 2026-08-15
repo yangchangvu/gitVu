@@ -212,6 +212,26 @@ impl AccountStore {
         self.persist()?;
         Ok(())
     }
+
+    /// Update every account whose ssh_key_path resolves to `old` so it points
+    /// to `new` instead. Comparison is done on expanded (tilde-resolved) paths
+    /// so "~/.ssh/foo" and an absolute path match. Returns the number changed.
+    pub fn rewrite_key_paths(&mut self, old: &str, new: &str) -> Result<usize, String> {
+        let old_exp = crate::switcher::expand_tilde_str(old);
+        let mut changed = 0usize;
+        for acc in &mut self.accounts {
+            if let Some(p) = &acc.ssh_key_path {
+                if crate::switcher::expand_tilde_str(p) == old_exp {
+                    acc.ssh_key_path = Some(new.to_string());
+                    changed += 1;
+                }
+            }
+        }
+        if changed > 0 {
+            self.persist()?;
+        }
+        Ok(changed)
+    }
 }
 
 pub type SharedStore = Mutex<AccountStore>;

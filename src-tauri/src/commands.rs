@@ -1,5 +1,5 @@
 use crate::account::{Account, AccountInput, AccountStore, SharedStore};
-use crate::ssh::GenerateSshResult;
+use crate::ssh::{GenerateSshResult, SshKeyInfo};
 use crate::switcher::{self, CurrentIdentity};
 use tauri::{Emitter, State};
 
@@ -33,8 +33,39 @@ pub async fn delete_account(
     id: String,
     store: State<'_, SharedStore>,
 ) -> Result<(), String> {
-    let mut s = store.lock().map_err(|e| e.to_string())?;
-    s.delete(&id)
+    // Snapshot the account's key before removal so we can clean up its file.
+    let (key_path, use_ssh) = {
+        let s = store.lock().map_err(|e| e.to_string())?;
+        let acc = s.get(&id).ok_or("Account not found")?;
+        (acc.ssh_key_path.clone(), acc.use_ssh)
+    };
+
+    {
+        let mut s = store.lock().map_err(|e| e.to_string())?;
+        s.delete(&id)?;
+    }
+
+    // Delete the SSH key pair from disk only if no remaining account references it.
+    if use_ssh {
+        if let Some(path) = key_path {
+            let still_used = {
+                let s = store.lock().map_err(|e| e.to_string())?;
+                let target = switcher::expand_tilde_str(&path);
+                s.accounts.iter().any(|a| {
+                    a.ssh_key_path
+                        .as_ref()
+                        .map(|p| switcher::expand_tilde_str(p) == target)
+                        .unwrap_or(false)
+                })
+            };
+            if !still_used {
+                // Best-effort: ignore errors (e.g. file already gone).
+                let _ = crate::ssh::delete_key(&path);
+            }
+        }
+    }
+
+    Ok(())
 }
 
 #[tauri::command]
@@ -81,6 +112,11 @@ pub async fn generate_ssh_key(
     key_type: Option<String>,
 ) -> Result<GenerateSshResult, String> {
     crate::ssh::generate_key(&label, &email, key_type.as_deref())
+}
+
+#[tauri::command]
+pub async fn ssh_key_exists(path: String) -> Result<bool, String> {
+    Ok(crate::switcher::expand_tilde_str(&path).exists())
 }
 
 #[tauri::command]
@@ -131,4 +167,54 @@ pub async fn read_account_public_key(ssh_key_path: String) -> Result<String, Str
     };
     std::fs::read_to_string(&pub_path)
         .map_err(|e| format!("Failed to read public key {}: {e}", pub_path.display()))
+}
+
+#[tauri::command]
+pub async fn list_ssh_keys(
+    store: State<'_, SharedStore>,
+) -> Result<Vec<SshKeyInfo>, String> {
+    let used_paths: Vec<String> = {
+        let s = store.lock().map_err(|e| e.to_string())?;
+        s.accounts
+            .iter()
+            .filter_map(|a| a.ssh_key_path.clone())
+            .collect()
+    };
+    let mut keys = crate::ssh::list_keys()?;
+    for k in &mut keys {
+        let k_expanded = switcher::expand_tilde_str(&k.private_path);
+        k.used_by = used_paths
+            .iter()
+            .filter(|p| switcher::expand_tilde_str(p) == k_expanded)
+            .count();
+    }
+    Ok(keys)
+}
+
+#[tauri::command]
+pub async fn delete_ssh_key(path: String) -> Result<(), String> {
+    crate::ssh::delete_key(&path)
+}
+
+#[tauri::command]
+pub async fn rename_ssh_key(
+    path: String,
+    new_label: String,
+    store: State<'_, SharedStore>,
+) -> Result<RenameSshKeyResult, String> {
+    let new_path = crate::ssh::rename_key(&path, &new_label)?;
+    let accounts_updated = {
+        let mut s = store.lock().map_err(|e| e.to_string())?;
+        s.rewrite_key_paths(&path, &new_path)?
+    };
+    Ok(RenameSshKeyResult {
+        new_path,
+        accounts_updated,
+    })
+}
+
+#[derive(serde::Serialize)]
+pub struct RenameSshKeyResult {
+    pub new_path: String,
+    pub accounts_updated: usize,
 }

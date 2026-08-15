@@ -139,10 +139,14 @@ pub fn run() {
             commands::get_active_account,
             commands::detect_current_git_identity,
             commands::generate_ssh_key,
+            commands::ssh_key_exists,
             commands::read_public_key,
             commands::open_ssh_dir,
             commands::test_ssh_connection,
             commands::read_account_public_key,
+            commands::list_ssh_keys,
+            commands::delete_ssh_key,
+            commands::rename_ssh_key,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
